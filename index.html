@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>대웅 그룹사 리스크관리 대시보드 | 2026년 4월 마감</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{--nav-w:220px;--hdr-h:56px;--c-navy:#0d1b2a;--c-navy2:#1b2d3f;--c-navy3:#243447;--c-accent:#2563eb;--c-accent2:#3b82f6;--c-success:#10b981;--c-warn:#f59e0b;--c-danger:#ef4444;--c-muted:#94a3b8;--c-border:rgba(255,255,255,0.07);--c-card:rgba(255,255,255,0.04);--c-card2:rgba(255,255,255,0.07)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--c-navy);color:#e2e8f0;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR',sans-serif}
+.db-wrap{display:flex;min-height:100vh}
+.sidebar{width:var(--nav-w);background:var(--c-navy2);border-right:1px solid var(--c-border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:20;transition:width .2s}
+.sidebar.collapsed{width:56px}
+.sidebar.collapsed .nav-label-txt,.sidebar.collapsed .logo-text,.sidebar.collapsed .sidebar-footer,.sidebar.collapsed .nav-sec-label{display:none}
+.logo-area{padding:16px 16px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--c-border);flex-shrink:0}
+.logo-icon{width:32px;height:32px;background:var(--c-accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0}
+.logo-text{font-size:13px;font-weight:500;line-height:1.3;color:#e2e8f0}
+.logo-text span{display:block;font-size:11px;color:var(--c-muted)}
+.nav-section{padding:8px 0}
+.nav-sec-label{font-size:10px;color:var(--c-muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 16px 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;font-size:13px;color:#94a3b8;transition:all .15s;white-space:nowrap;user-select:none}
+.nav-item:hover{background:var(--c-card2);color:#e2e8f0}
+.nav-item.active{background:rgba(37,99,235,.2);color:var(--c-accent2);border-right:2px solid var(--c-accent)}
+.nav-item i{font-size:16px;flex-shrink:0}
+.sidebar-footer{padding:12px 16px;border-top:1px solid var(--c-border);font-size:11px;color:var(--c-muted);margin-top:auto}
+.main{flex:1;margin-left:var(--nav-w);display:flex;flex-direction:column;transition:margin-left .2s}
+.main.expanded{margin-left:56px}
+.hdr{height:var(--hdr-h);background:var(--c-navy2);border-bottom:1px solid var(--c-border);display:flex;align-items:center;padding:0 20px;gap:12px;position:sticky;top:0;z-index:10}
+.hdr-title{font-size:15px;font-weight:500;color:#e2e8f0;flex:1}
+.hdr-title span{font-size:12px;color:var(--c-muted);display:block}
+.btn-export{background:var(--c-accent);border:none;border-radius:6px;padding:6px 12px;font-size:12px;color:#fff;cursor:pointer;display:flex;align-items:center;gap:5px}
+.btn-export:hover{background:var(--c-accent2)}
+.toggle-btn{background:var(--c-card);border:1px solid var(--c-border);border-radius:6px;padding:6px 8px;color:var(--c-muted);cursor:pointer;font-size:16px;display:flex;align-items:center}
+.toggle-btn:hover{color:#e2e8f0}
+.content{flex:1;padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.sec-hdr h2{font-size:13px;font-weight:500;color:var(--c-muted);text-transform:uppercase;letter-spacing:.05em}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi-card{background:var(--c-card2);border:1px solid var(--c-border);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden;transition:transform .15s,border-color .15s}
+.kpi-card:hover{transform:translateY(-2px);border-color:rgba(37,99,235,.4)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:10px 10px 0 0}
+.kpi-card.blue::before{background:var(--c-accent)}
+.kpi-card.green::before{background:var(--c-success)}
+.kpi-card.warn::before{background:var(--c-warn)}
+.kpi-card.danger::before{background:var(--c-danger)}
+.kpi-card.purple::before{background:#8b5cf6}
+.kpi-card.teal::before{background:#14b8a6}
+.kpi-label{font-size:11px;color:var(--c-muted);margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.kpi-label i{font-size:13px}
+.kpi-value{font-size:22px;font-weight:500;color:#f1f5f9;line-height:1}
+.kpi-sub{font-size:11px;margin-top:6px;display:flex;align-items:center;gap:4px}
+.kpi-sub.up{color:var(--c-success)}
+.kpi-sub.down{color:var(--c-danger)}
+.kpi-sub.neutral{color:var(--c-muted)}
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.chart-card{background:var(--c-card);border:1px solid var(--c-border);border-radius:10px;padding:16px}
+.chart-card.wide{grid-column:1/-1}
+.card-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.card-title{font-size:13px;font-weight:500;color:#e2e8f0}
+.card-sub{font-size:11px;color:var(--c-muted);margin-top:2px}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500}
+.badge.green{background:rgba(16,185,129,.15);color:#34d399}
+.badge.warn{background:rgba(245,158,11,.15);color:#fbbf24}
+.badge.red{background:rgba(239,68,68,.15);color:#f87171}
+.badge.blue{background:rgba(37,99,235,.15);color:#60a5fa}
+.comp-table{width:100%;border-collapse:collapse;font-size:12px}
+.comp-table th{font-size:10px;color:var(--c-muted);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;text-align:right;border-bottom:1px solid var(--c-border);font-weight:500}
+.comp-table th:first-child{text-align:left}
+.comp-table td{padding:9px 10px;text-align:right;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+.comp-table td:first-child{text-align:left;font-weight:500;color:#e2e8f0}
+.comp-table tr:hover td{background:var(--c-card2)}
+.heat-cell{display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:5px;min-width:60px;font-size:11px;font-weight:500}
+.heat-good{background:rgba(16,185,129,.15);color:#34d399}
+.heat-ok{background:rgba(245,158,11,.12);color:#fbbf24}
+.heat-bad{background:rgba(239,68,68,.15);color:#f87171}
+.heat-neutral{background:rgba(148,163,184,.1);color:#94a3b8}
+.prog-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px}
+.prog-fill{height:100%;border-radius:3px}
+.tabs{display:flex;gap:4px;margin-bottom:12px}
+.tab{padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;color:var(--c-muted);transition:all .15s;border:1px solid transparent;user-select:none}
+.tab.active{background:rgba(37,99,235,.2);color:var(--c-accent2);border-color:rgba(37,99,235,.3)}
+.tab:hover:not(.active){background:var(--c-card2);color:#e2e8f0}
+.risk-tag{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:500}
+.risk-h{background:rgba(239,68,68,.2);color:#f87171}
+.risk-m{background:rgba(245,158,11,.15);color:#fbbf24}
+.risk-l{background:rgba(16,185,129,.15);color:#34d399}
+.page-section{display:none;flex-direction:column;gap:16px}
+.page-section.active{display:flex}
+.update-dot{width:7px;height:7px;border-radius:50%;background:var(--c-success);margin-right:4px;display:inline-block}
+.data-table-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--c-border)}
+.data-table{width:100%;border-collapse:collapse;font-size:12px}
+.data-table th{background:var(--c-navy3);padding:9px 12px;text-align:left;font-size:10px;color:var(--c-muted);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--c-border);font-weight:500;white-space:nowrap}
+.data-table td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:#cbd5e1;white-space:nowrap}
+.data-table tr:hover td{background:var(--c-card2)}
+.search-bar{background:var(--c-card2);border:1px solid var(--c-border);border-radius:6px;padding:7px 12px;color:#e2e8f0;font-size:13px;width:200px;outline:none}
+.search-bar:focus{border-color:var(--c-accent2)}
+.search-bar::placeholder{color:var(--c-muted)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:3px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--c-muted)}
+.legend-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.alert-box{padding:14px 16px;border-radius:8px;font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.alert-danger{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:#fca5a5}
+.reason-card{padding:10px;background:var(--c-card2);border-radius:6px}
+@media(max-width:768px){.sidebar{width:56px}.sidebar .nav-label-txt,.sidebar .logo-text,.sidebar .sidebar-footer,.sidebar .nav-sec-label{display:none}.main{margin-left:56px}}
+</style>
+</head>
+<body>
+
+<div class="db-wrap">
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="logo-area">
+      <div class="logo-icon">D</div>
+      <div class="logo-text">대웅 그룹사<span>리스크관리 대시보드</span></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-sec-label">메인</div>
+      <div class="nav-item active" onclick="showPage('home',this)"><span class="nav-label-txt">Dashboard</span></div>
+      <div class="nav-item" onclick="showPage('sales',this)"><span class="nav-label-txt">매출 분석</span></div>
+      <div class="nav-item" onclick="showPage('receivable',this)"><span class="nav-label-txt">채권/회전일</span></div>
+      <div class="nav-item" onclick="showPage('refund',this)"><span class="nav-label-txt">환입 분석</span></div>
+      <div class="nav-item" onclick="showPage('pl',this)"><span class="nav-label-txt">손익 분석</span></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-sec-label">리스크</div>
+      <div class="nav-item" onclick="showPage('baddebt',this)"><span class="nav-label-txt">부실채권</span></div>
+      <div class="nav-item" onclick="showPage('budget',this)"><span class="nav-label-txt">예산 현황</span></div>
+      <div class="nav-item" onclick="showPage('compare',this)"><span class="nav-label-txt">그룹사 비교</span></div>
+      <div class="nav-item" onclick="showPage('detail',this)"><span class="nav-label-txt">상세 테이블</span></div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="sidebar-footer"><span class="update-dot"></span>2026.04.30 마감 | 영업기획실</div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main" id="mainArea">
+    <div class="hdr">
+      <button class="toggle-btn" onclick="toggleSidebar()"></button>
+      <div class="hdr-title">그룹사 리스크관리 현황<span>2026년 04월 마감 기준</span></div>
+
+    </div>
+
+    <div class="content">
+
+      <!-- HOME -->
+      <div id="page-home" class="page-section active">
+        <div class="sec-hdr"><h2>KPI 요약</h2><span style="font-size:11px;color:var(--c-muted)">2026년 4월 마감 기준</span></div>
+        <div class="kpi-grid">
+          <div class="kpi-card blue"><div class="kpi-label">그룹사 총 매출</div><div class="kpi-value">2,166억</div><div class="kpi-sub down">-4.1% 전년 동월</div></div>
+          <div class="kpi-card warn"><div class="kpi-label">목표 달성률</div><div class="kpi-value">89.7%</div><div class="kpi-sub neutral">목표 2,416억 대비</div></div>
+          <div class="kpi-card green"><div class="kpi-label">직거래율</div><div class="kpi-value">32%</div><div class="kpi-sub up">+13%p 전년 동월</div></div>
+          <div class="kpi-card danger"><div class="kpi-label">부실채권 잔고</div><div class="kpi-value">~5.7억</div><div class="kpi-sub neutral">100% 회수 목표</div></div>
+          <div class="kpi-card teal"><div class="kpi-label">평균 회전일</div><div class="kpi-value">37일</div><div class="kpi-sub down">+2.3일 직전3개월 대비</div></div>
+          <div class="kpi-card purple"><div class="kpi-label">환입율 (대웅제약)</div><div class="kpi-value">0.77%</div><div class="kpi-sub down">직전 대비 +0.17%p</div></div>
+          <div class="kpi-card blue"><div class="kpi-label">누계 매출</div><div class="kpi-value">8,065억</div><div class="kpi-sub up">+9.6% 직전3개월 대비</div></div>
+          <div class="kpi-card warn"><div class="kpi-label">예산 사용률</div><div class="kpi-value">78.6%</div><div class="kpi-sub neutral">26년 1~4월 누계</div></div>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card wide">
+            <div class="card-hdr">
+              <div><div class="card-title">월별 그룹사 매출 추이</div><div class="card-sub">2025.01 ~ 2026.04 (억 원)</div></div>
+              <span class="badge blue">26년 4월 2,166억</span>
+            </div>
+            <div style="position:relative;width:100%;height:240px"><canvas id="mainSalesTrend" role="img" aria-label="월별 그룹사 매출 추이"></canvas></div>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px">
+              <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>대웅제약</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>대웅바이오</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>한올바이오</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#8b5cf6"></span>디엔컴퍼니</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>디엔코스메틱스</span>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div><div class="card-title">직거래율 현황</div><div class="card-sub">26년 4월 | 그룹사 종합도매 比</div></div><span class="badge green">202억 / 32%</span></div>
+            <div style="position:relative;width:100%;height:200px"><canvas id="directChart" role="img" aria-label="직거래율 도넛 차트"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div><div class="card-title">환입 금액 추이</div><div class="card-sub">2025~2026 (백만 원)</div></div></div>
+            <div style="position:relative;width:100%;height:200px"><canvas id="refundTrend" role="img" aria-label="환입 추이 차트"></canvas></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="card-hdr"><div class="card-title">그룹사별 KPI 종합 현황</div><div class="card-sub">2026년 4월 마감</div></div>
+          <div style="overflow-x:auto"><table class="comp-table"><thead><tr><th>법인</th><th>매출(억)</th><th>목표달성률</th><th>전년성장률</th><th>직거래율</th><th>환입율</th><th>리스크</th></tr></thead><tbody id="kpiTableBody"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- SALES -->
+      <div id="page-sales" class="page-section">
+        <div class="sec-hdr"><h2>매출 분석</h2></div>
+        <div class="kpi-grid">
+          <div class="kpi-card blue"><div class="kpi-label">대웅제약</div><div class="kpi-value">1,247억</div><div class="kpi-sub down">-7.7% 전년동월</div></div>
+          <div class="kpi-card green"><div class="kpi-label">대웅바이오</div><div class="kpi-value">578억</div><div class="kpi-sub up">+6.2% 전년동월</div></div>
+          <div class="kpi-card warn"><div class="kpi-label">한올바이오</div><div class="kpi-value">122억</div><div class="kpi-sub up">+2.1% 전년동월</div></div>
+          <div class="kpi-card purple"><div class="kpi-label">디엔컴퍼니</div><div class="kpi-value">52억</div><div class="kpi-sub up">+17.4% 전년동월</div></div>
+          <div class="kpi-card danger"><div class="kpi-label">디엔코스메틱스</div><div class="kpi-value">168억</div><div class="kpi-sub down">-16.4% 전년동월</div></div>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card wide">
+            <div class="card-hdr"><div class="card-title">그룹사별 월별 매출 상세 (최근 4개월)</div></div>
+            <div style="position:relative;width:100%;height:260px"><canvas id="salesDetail" role="img" aria-label="매출 상세 막대 차트"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">매출 구성 비율</div><div class="card-sub">26년 4월</div></div>
+            <div style="position:relative;width:100%;height:220px"><canvas id="salesPie" role="img" aria-label="매출 구성 파이 차트"></canvas></div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">
+              <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>대웅제약 1,247억</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>대웅바이오 578억</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>한올바이오 122억</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#8b5cf6"></span>디엔컴퍼니 52억</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>디엔코스메틱스 168억</span>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">목표 달성률</div><div class="card-sub">26년 4월</div></div>
+            <div id="achieveList" style="display:flex;flex-direction:column;gap:12px;padding-top:4px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECEIVABLE -->
+      <div id="page-receivable" class="page-section">
+        <div class="sec-hdr"><h2>채권 및 회전일</h2></div>
+        <div class="kpi-grid">
+          <div class="kpi-card blue"><div class="kpi-label">대웅제약 종합도매 회전일</div><div class="kpi-value">36.6일</div><div class="kpi-sub down">직전3개월 대비 +3일</div></div>
+          <div class="kpi-card green"><div class="kpi-label">대웅제약 간납도매 회전일</div><div class="kpi-value">29.0일</div><div class="kpi-sub neutral">직전3개월 유사 수준</div></div>
+          <div class="kpi-card warn"><div class="kpi-label">대웅제약 수출 회전일</div><div class="kpi-value">65.7일</div><div class="kpi-sub up">-24일 대폭 개선</div></div>
+          <div class="kpi-card teal"><div class="kpi-label">한올바이오 도매 회전일</div><div class="kpi-value">29.7일</div><div class="kpi-sub neutral">전년 평균 수준</div></div>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card wide">
+            <div class="card-hdr"><div class="card-title">대웅제약 유통별 회전일 추이</div><div class="card-sub">2025 ~ 2026 (일)</div></div>
+            <div style="position:relative;width:100%;height:240px"><canvas id="rotationChart" role="img" aria-label="회전일 추이 라인 차트"></canvas></div>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px">
+              <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>종합도매</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>간납도매</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>수출(완제)</span>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">유통별 회전일 비교</div><div class="card-sub">26년 4월 기준</div></div>
+            <div style="position:relative;width:100%;height:220px"><canvas id="rotationBar" role="img" aria-label="유통별 회전일 막대 차트"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">회전지연 현황</div><div class="card-sub">26년 4월 말 기준</div></div>
+            <div id="rotationDelayList" style="display:flex;flex-direction:column;gap:10px;padding-top:4px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REFUND -->
+      <div id="page-refund" class="page-section">
+        <div class="sec-hdr"><h2>환입 분석</h2></div>
+        <div class="kpi-grid">
+          <div class="kpi-card blue"><div class="kpi-label">대웅제약 환입율</div><div class="kpi-value">0.77%</div><div class="kpi-sub down">전년평균 0.28%</div></div>
+          <div class="kpi-card warn"><div class="kpi-label">대웅바이오 환입율</div><div class="kpi-value">0.85%</div><div class="kpi-sub down">+0.37%p 증가</div></div>
+          <div class="kpi-card green"><div class="kpi-label">한올바이오 환입율</div><div class="kpi-value">0.68%</div><div class="kpi-sub up">-0.25%p 개선</div></div>
+          <div class="kpi-card danger"><div class="kpi-label">시지바이오 환입율</div><div class="kpi-value">3.15%</div><div class="kpi-sub neutral">1년이하 제품 미반품</div></div>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card wide">
+            <div class="card-hdr"><div class="card-title">그룹사별 환입율 추이</div><div class="card-sub">2025 ~ 2026 (%)</div></div>
+            <div style="position:relative;width:100%;height:250px"><canvas id="refundDetail" role="img" aria-label="환입율 추이 차트"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">26년 4월 환입율 비교</div></div>
+            <div style="position:relative;width:100%;height:220px"><canvas id="refundBar" role="img" aria-label="환입율 비교 막대 차트"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">환입 증감 사유</div></div>
+            <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px;font-size:12px">
+              <div class="reason-card" style="border-left:3px solid var(--c-accent)"><div style="font-weight:500;margin-bottom:4px;color:#e2e8f0">대웅제약</div><div style="color:var(--c-muted)">유효기간 초과 반품 증가 (+0.17%p)</div></div>
+              <div class="reason-card" style="border-left:3px solid var(--c-success)"><div style="font-weight:500;margin-bottom:4px;color:#e2e8f0">한올바이오</div><div style="color:var(--c-muted)">전월 대비 개선 (-0.25%p)</div></div>
+              <div class="reason-card" style="border-left:3px solid var(--c-warn)"><div style="font-weight:500;margin-bottom:4px;color:#e2e8f0">대웅바이오</div><div style="color:var(--c-muted)">더샵 유효기간 초과 반품 증가 (+0.37%p)</div></div>
+              <div class="reason-card" style="border-left:3px solid #8b5cf6"><div style="font-weight:500;margin-bottom:4px;color:#e2e8f0">디엔컴퍼니</div><div style="color:var(--c-muted)">브이올렛 가격 클레임에 따른 환입</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PL -->
+      <div id="page-pl" class="page-section">
+        <div class="sec-hdr"><h2>손익 분석</h2></div>
+        <div class="chart-grid">
+          <div class="chart-card wide">
+            <div class="card-hdr"><div class="card-title">법인별 월별 매출 추이</div><div class="card-sub">2026년 1~4월 (억 원)</div></div>
+            <div style="position:relative;width:100%;height:260px"><canvas id="plChart" role="img" aria-label="손익 차트"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">대웅제약 원가군별 구성</div><div class="card-sub">26년 4월</div></div>
+            <div style="position:relative;width:100%;height:220px"><canvas id="plPie" role="img" aria-label="원가군별 구성 파이"></canvas></div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">
+              <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>가군(30%↓)</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>나군(30~40%)</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>다군(40~50%)</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>라군(50%↑)</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#8b5cf6"></span>상품</span>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">법인별 26년 1~4월 누계</div><div class="card-sub">억 원</div></div>
+            <div style="position:relative;width:100%;height:220px"><canvas id="plBar" role="img" aria-label="법인별 누계 막대"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BAD DEBT -->
+      <div id="page-baddebt" class="page-section">
+        <div class="sec-hdr"><h2>부실채권 현황</h2></div>
+        <div class="alert-box alert-danger">
+          <span style="font-size:18px;flex-shrink:0;margin-top:1px;color:#f87171">⚠</span>
+          <div><strong style="color:#f87171">관리 목표:</strong> 발생한 부실채권 100% 회수/정리, 신규 부실채권 발생 ZERO<br><span style="color:#94a3b8;font-size:12px">*부실채권: 도산보고서, 채권지원의뢰서 의뢰 받은 채권추심진행처</span></div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card danger"><div class="kpi-label">잔존 부실채권</div><div class="kpi-value">~5.7억</div><div class="kpi-sub neutral">2022.05 기준</div></div>
+          <div class="kpi-card warn"><div class="kpi-label">신규 발생</div><div class="kpi-value">~0.4억</div><div class="kpi-sub neutral">여신거래 직납 다수</div></div>
+          <div class="kpi-card green"><div class="kpi-label">회수/정리</div><div class="kpi-value">~2.5억</div><div class="kpi-sub up">전년 7.8억 → 5.7억</div></div>
+          <div class="kpi-card blue"><div class="kpi-label">주요 발생 유형</div><div class="kpi-value" style="font-size:14px">직납/파산</div><div class="kpi-sub neutral">강제조치 불능 채권</div></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-hdr"><div class="card-title">회전지연처 현황 (26년 4월)</div><div class="card-sub">그룹사별 회전지연 처수/금액</div></div>
+          <div id="rotDelayTable" style="display:flex;flex-direction:column;gap:10px;padding-top:4px"></div>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card">
+            <div style="padding:12px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.15);border-radius:8px;margin-bottom:10px">
+              <div style="font-weight:500;color:#f87171;margin-bottom:6px;font-size:13px"> 여신거래 직납 채권</div>
+              <div style="color:var(--c-muted);font-size:12px">직납 채권 미수금 발생으로 부실채권 전환. 선제적 모니터링 필요</div>
+            </div>
+            <div style="padding:12px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.15);border-radius:8px">
+              <div style="font-weight:500;color:#fbbf24;margin-bottom:6px;font-size:13px"> 회생/파산</div>
+              <div style="color:var(--c-muted);font-size:12px">채무자 회생/파산으로 강제조치 불능 상태의 채권 다수 발생</div>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">회전지연 처수 비교</div></div>
+            <div style="position:relative;width:100%;height:220px"><canvas id="delayChart" role="img" aria-label="회전지연 처수 비교 차트"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUDGET -->
+      <div id="page-budget" class="page-section">
+        <div class="sec-hdr"><h2>예산 사용 현황</h2></div>
+        <div class="kpi-grid">
+          <div class="kpi-card blue"><div class="kpi-label">대웅제약 영업예산</div><div class="kpi-value">94.1%</div><div class="kpi-sub up">100% 이내 양호</div></div>
+          <div class="kpi-card danger"><div class="kpi-label">대웅제약 마케팅예산</div><div class="kpi-value">114.4%</div><div class="kpi-sub down">초과! 심포지엄 20건</div></div>
+          <div class="kpi-card green"><div class="kpi-label">대웅바이오 영업예산</div><div class="kpi-value">99.3%</div><div class="kpi-sub up">양호</div></div>
+          <div class="kpi-card warn"><div class="kpi-label">한올바이오 영업예산</div><div class="kpi-value">96.6%</div><div class="kpi-sub neutral">6.05억 발생 / 5.84억 사용</div></div>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card wide">
+            <div class="card-hdr"><div class="card-title">사업부별 예산 사용 현황</div><div class="card-sub">26년 1~4월 누계 (억 원)</div></div>
+            <div id="budgetBars" style="display:flex;flex-direction:column;gap:14px;padding:4px 0"></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">예산 사용률 비교</div></div>
+            <div style="position:relative;width:100%;height:220px"><canvas id="budgetChart" role="img" aria-label="예산 사용률 비교 차트"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">예산 초과 사유</div></div>
+            <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px;font-size:12px">
+              <div class="reason-card" style="border-left:3px solid var(--c-danger)"><div style="font-weight:500;margin-bottom:4px;color:#f87171">대웅제약 마케팅 초과</div><div style="color:var(--c-muted)">심포지엄 20건 (2월 4.4억 → 3월 9.4억)</div></div>
+              <div class="reason-card" style="border-left:3px solid var(--c-warn)"><div style="font-weight:500;margin-bottom:4px;color:#fbbf24">CG바이오 영업</div><div style="color:var(--c-muted)">Global VCP 행사 선급금 (포르투갈/그리스)</div></div>
+              <div class="reason-card" style="border-left:3px solid var(--c-accent)"><div style="font-weight:500;margin-bottom:4px;color:#60a5fa">CG바이오 마케팅</div><div style="color:var(--c-muted)">성모병원 카데바 행사 진행비용</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPARE -->
+      <div id="page-compare" class="page-section">
+        <div class="sec-hdr"><h2>그룹사 비교 매트릭스</h2></div>
+        <div class="chart-card">
+          <div class="card-hdr"><div class="card-title">KPI 종합 매트릭스</div><div class="card-sub">녹=양호 / 황=주의 / 적=위험</div></div>
+          <div style="overflow-x:auto"><table class="comp-table" style="min-width:700px"><thead><tr><th>그룹사</th><th>매출달성률</th><th>전년성장</th><th>직거래율</th><th>환입율</th><th>회전일</th><th>예산사용률</th><th>리스크</th></tr></thead><tbody id="matrixBody"></tbody></table></div>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">그룹사별 달성률 비교</div></div>
+            <div style="position:relative;width:100%;height:220px"><canvas id="compareAchieve" role="img" aria-label="달성률 비교"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-hdr"><div class="card-title">직거래율 성장 추이</div></div>
+            <div style="position:relative;width:100%;height:220px"><canvas id="compareDirect" role="img" aria-label="직거래율 추이"></canvas></div>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px">
+              <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>대웅제약</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>대웅바이오</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>한올바이오</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#94a3b8"></span>그룹사 계</span>
+              <div style="font-size:10px;color:var(--c-muted);width:100%;margin-top:4px">※ 출처: 직거래 시트 실측값 (종합도매 比)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DETAIL -->
+      <div id="page-detail" class="page-section">
+        <div class="sec-hdr">
+          <h2>상세 데이터</h2>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="text" class="search-bar" placeholder="검색..." id="tableSearch" oninput="filterTable()">
+            <button class="btn-export" onclick="exportCSV()">CSV</button>
+          </div>
+        </div>
+        <div class="tabs" id="detailTabs">
+          <div class="tab active" onclick="switchDetailTab('sales',this)">매출</div>
+          <div class="tab" onclick="switchDetailTab('direct',this)">직거래율</div>
+          <div class="tab" onclick="switchDetailTab('rotation',this)">회전일</div>
+          <div class="tab" onclick="switchDetailTab('budget',this)">예산</div>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table" id="detailTable">
+            <thead id="detailHead"></thead>
+            <tbody id="detailBody"></tbody>
+          </table>
+        </div>
+        <div style="font-size:11px;color:var(--c-muted);padding:8px 0" id="rowCount"></div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /db-wrap -->
+
+<script>
+const DATA = {
+  months:['26.01월','26.02월','26.03월','26.04월'],
+  companies:['대웅제약','대웅바이오','한올바이오','디엔컴퍼니','디엔코스메틱스'],
+  // 매출 시트 실측값 (억)
+  sales:{
+    '대웅제약':[1127.4,1053.8,1172.9,1246.6],
+    '대웅바이오':[552.9,545.6,521.4,577.6],
+    '한올바이오':[128.3,131.1,120.7,121.9],
+    '디엔컴퍼니':[47.1,40.1,46.8,52.0],
+    '디엔코스메틱스':[124.8,139.7,173.9,168.1]
+  },
+  salesPrev:{'대웅제약':1350.2,'대웅바이오':543.7,'한올바이오':119.4,'디엔컴퍼니':44.3,'디엔코스메틱스':201.2},
+  salesTarget:{'대웅제약':1388.8,'대웅바이오':602.9,'한올바이오':135.6,'디엔컴퍼니':52.3,'디엔코스메틱스':236.0},
+  achieve:{'대웅제약':0.8976,'대웅바이오':0.9579,'한올바이오':0.8993,'디엔컴퍼니':0.9956,'디엔코스메틱스':0.7124},
+  growth:{'대웅제약':-0.0768,'대웅바이오':0.0623,'한올바이오':0.0208,'디엔컴퍼니':0.1738,'디엔코스메틱스':-0.1644},
+  // 직거래 시트 실측값 (25.10~26.04, %)
+  directMonths:['25.10월','25.11월','25.12월','26.01월','26.02월','26.03월','26.04월'],
+  directRate4월:{'대웅제약':0.379,'대웅바이오':0.239,'한올바이오':0.240,'디엔컴퍼니':null,'디엔코스메틱스':null},
+  directTrend:{
+    '대웅제약':[27.6,28.1,26.5,26.0,26.0,31.2,37.9],
+    '대웅바이오':[10.0,12.2,12.4,10.4,10.4,17.9,23.9],
+    '한올바이오':[27.8,28.3,24.9,23.2,23.2,17.9,24.0],
+    '그룹사계':[21.1,23.0,21.4,19.7,19.9,22.4,28.6]
+  },
+  // 환입 시트 실측값 (%, 25.01~26.04)
+  refundMonths:['25.01','25.04','25.07','25.10','25.12','26.01','26.02','26.03','26.04'],
+  refundTrend:{
+    '대웅제약':[0.8785,1.4615,0.6052,0.453,0.6706,0.6138,0.8896,0.6072,0.7711],
+    '대웅바이오':[0.5015,0.6953,0.6021,0.6752,0.5913,0.5163,0.8125,0.6769,0.8471],
+    '한올바이오':[0.562,0.9125,1.1303,0.9055,0.6064,0.5543,0.9467,1.1287,0.6768],
+    '시지바이오':[3.6675,2.7219,1.7504,1.5989,3.8127,9.8105,8.6076,1.76,3.1507]
+  },
+  refundRate4월:{'대웅제약':0.7711,'대웅바이오':0.8471,'한올바이오':0.6768,'디엔컴퍼니':0.0633,'시지바이오':3.1507},
+  // 회전일 시트 실측값 (일, 25.01~26.04)
+  rotMonths:['25.01','25.04','25.07','25.10','25.12','26.01','26.02','26.03','26.04'],
+  rotation:{
+    '종합도매':[34,33,33,34,34,33.7,35.3,40.8,36.6],
+    '간납도매':[28,25,26,29,27,29.1,31.2,32.9,29.0],
+    '수출(완제)':[84,84,90,93,88,85.4,108.1,78.6,65.7],
+    '수탁(관계사)':[86,98,77,68,61,84.2,149.7,82.5,75.2],
+    '한올_도매':[25.4,24.2,28.4,27.7,27.8,29.7,29.4,23.9,29.7]
+  },
+  rotation4월:{'종합도매':36.6,'간납도매':29.0,'수출(완제)':65.7,'수탁(관계사)':75.2,'수탁(비관계사)':null,'기타':null},
+  // 회전지연 시트 실측값 (26.04월)
+  rotDelay:[
+    {name:'대웅제약(오프라인)',total:71,delayed:8,amount:0.80,risk:'warn'},
+    {name:'대웅제약(씽크)',total:109,delayed:42,amount:15.91,risk:'danger'},
+    {name:'대웅제약(해외수출)',total:30,delayed:11,amount:230.31,risk:'warn'},
+    {name:'한올바이오',total:2450,delayed:197,amount:1.19,risk:'warn'},
+    {name:'시지바이오',total:216,delayed:17,amount:1.60,risk:'warn'},
+    {name:'디엔컴퍼니',total:7,delayed:7,amount:7.60,risk:'danger'}
+  ],
+  // 예산 시트 실측값 (26년 1~3월 누계)
+  budget:[
+    {name:'대웅제약',영업발생:23.39,영업사용:22.00,영업율:0.941,마케팅발생:30.72,마케팅사용:35.14,마케팅율:1.144},
+    {name:'대웅바이오',영업발생:5.53,영업사용:5.50,영업율:0.993,마케팅발생:6.83,마케팅사용:7.62,마케팅율:1.116},
+    {name:'한올바이오',영업발생:6.05,영업사용:5.84,영업율:0.966,마케팅발생:2.54,마케팅사용:2.06,마케팅율:0.810},
+    {name:'CG바이오',영업발생:1.29,영업사용:0.91,영업율:0.711,마케팅발생:4.07,마케팅사용:3.11,마케팅율:0.765},
+    {name:'DNC',영업발생:0.45,영업사용:0.28,영업율:0.639,마케팅발생:1.32,마케팅사용:1.37,마케팅율:1.038}
+  ],
+  // 손익 시트 실측값 (26년 1~4월)
+  plMonths:['26년 01월','26년 02월','26년 03월','26년 04월'],
+  plData:{
+    '대웅제약':[1127.4,1056.3,1172.9,1245.0],
+    '한올바이오':[119.5,121.2,108.9,112.6],
+    '대웅바이오':[219.3,408.9,366.9,417.9],
+    '시지바이오':[106.1,108.6,193.9,121.0]
+  },
+  // 대웅제약 26.04월 원가군 (억) - 제품+상품 합산
+  plPieData:{가군:457.2,나군:50.1,다군:158.3,라군:533.6,기타:45.8}
+};
+
+const COLORS=['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ef4444','#14b8a6','#f97316'];
+
+function mkChart(id,cfg){
+  const c=document.getElementById(id);
+  if(!c)return;
+  if(Chart.getChart(c))Chart.getChart(c).destroy();
+  return new Chart(c,cfg);
+}
+
+function initCharts(){
+
+  // ── 매출 추이 (26년 1~4월 실측) ──────────────
+  mkChart('mainSalesTrend',{type:'line',data:{
+    labels:DATA.months,
+    datasets:DATA.companies.map((c,i)=>({
+      label:c,data:DATA.sales[c],borderColor:COLORS[i],backgroundColor:'transparent',
+      borderWidth:2,pointRadius:4,pointHoverRadius:6,tension:0.3
+    }))
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false}},
+    scales:{x:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,0.04)'}},
+            y:{ticks:{color:'#64748b',callback:v=>v+'억'},grid:{color:'rgba(255,255,255,0.06)'}}}}});
+
+  // ── 직거래율 도넛 (26.04 실측) ──────────────
+  const directCompanies = DATA.companies.filter(c=>DATA.directRate4월[c]!==null);
+  mkChart('directChart',{type:'doughnut',data:{
+    labels:[...directCompanies,'디엔컴퍼니','디엔코스메틱스'],
+    datasets:[{data:[...directCompanies.map(c=>+(DATA.directRate4월[c]*100).toFixed(1)),'-','-'],
+      backgroundColor:COLORS.slice(0,5),borderColor:'rgba(255,255,255,0.1)',borderWidth:1}]
+  },options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed?.toFixed?ctx.parsed.toFixed(1)+'%':'-'}`}}},cutout:'68%'}});
+
+  // ── 환입 추이 에어리어 (25~26년 실측) ──────────────
+  mkChart('refundTrend',{type:'line',data:{
+    labels:DATA.refundMonths,
+    datasets:[
+      {label:'대웅제약',data:DATA.refundTrend['대웅제약'],borderColor:COLORS[0],backgroundColor:'rgba(59,130,246,0.08)',fill:true,borderWidth:2,pointRadius:3},
+      {label:'대웅바이오',data:DATA.refundTrend['대웅바이오'],borderColor:COLORS[1],backgroundColor:'rgba(16,185,129,0.05)',fill:true,borderWidth:2,pointRadius:3}
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+            y:{ticks:{color:'#64748b',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.06)'}}}}});
+
+  // ── 매출 상세 막대 (26년 1~4월) ──────────────
+  mkChart('salesDetail',{type:'bar',data:{
+    labels:DATA.months,
+    datasets:DATA.companies.map((c,i)=>({label:c,data:DATA.sales[c],backgroundColor:COLORS[i]+'cc',borderRadius:4,borderSkipped:false}))
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#64748b'},grid:{display:false}},
+            y:{ticks:{color:'#64748b',callback:v=>v+'억'},grid:{color:'rgba(255,255,255,0.06)'}}}}});
+
+  // ── 매출 파이 (26.04 실측) ──────────────
+  mkChart('salesPie',{type:'doughnut',data:{
+    labels:DATA.companies,
+    datasets:[{data:DATA.companies.map(c=>DATA.sales[c][3]),backgroundColor:COLORS.slice(0,5),borderWidth:1,borderColor:'rgba(255,255,255,0.1)'}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed.toFixed(1)}억`}}},cutout:'60%'}});
+
+  // ── 목표달성률 프로그레스 ──────────────
+  const al=document.getElementById('achieveList');
+  if(al){al.innerHTML=DATA.companies.map((c,i)=>{const p=Math.round(DATA.achieve[c]*100);const col=p>=90?'#10b981':p>=80?'#f59e0b':'#ef4444';
+    return`<div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:#e2e8f0">${c}</span><span style="color:${col};font-weight:500">${p}%</span></div><div class="prog-bar"><div class="prog-fill" style="width:${Math.min(p,100)}%;background:${col}"></div></div></div>`;}).join('');}
+
+  // ── 회전일 추이 (실측) ──────────────
+  mkChart('rotationChart',{type:'line',data:{
+    labels:DATA.rotMonths,
+    datasets:[
+      {label:'종합도매',data:DATA.rotation['종합도매'],borderColor:COLORS[0],borderWidth:2,pointRadius:3,fill:false,tension:0.3},
+      {label:'간납도매',data:DATA.rotation['간납도매'],borderColor:COLORS[1],borderWidth:2,pointRadius:3,fill:false,borderDash:[4,3],tension:0.3},
+      {label:'수출(완제)',data:DATA.rotation['수출(완제)'],borderColor:COLORS[2],borderWidth:2,pointRadius:3,fill:false,borderDash:[6,4],tension:0.3}
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false}},
+    scales:{x:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+            y:{ticks:{color:'#64748b',callback:v=>v+'일'},grid:{color:'rgba(255,255,255,0.06)'}}}}});
+
+  // ── 회전일 가로 막대 (26.04 실측) ──────────────
+  const rotLabels=['종합도매','간납도매','수출(완제)','수탁(관계사)'];
+  const rotVals=[DATA.rotation4월['종합도매'],DATA.rotation4월['간납도매'],DATA.rotation4월['수출(완제)'],DATA.rotation4월['수탁(관계사)']];
+  mkChart('rotationBar',{type:'bar',data:{
+    labels:rotLabels,
+    datasets:[{label:'회전일',data:rotVals,backgroundColor:rotVals.map(v=>v>60?'#ef444499':v>40?'#f59e0b99':'#10b98199'),borderRadius:4,borderSkipped:false}]
+  },options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#64748b',callback:v=>v+'일'},grid:{color:'rgba(255,255,255,0.06)'}},y:{ticks:{color:'#94a3b8',font:{size:11}},grid:{display:false}}}}});
+
+  // ── 회전지연 현황 (실측) ──────────────
+  const rdHTML=DATA.rotDelay.map(d=>{const r=Math.round(d.delayed/d.total*100);const col=d.risk==='danger'?'#ef4444':'#f59e0b';
+    return`<div style="display:flex;align-items:center;gap:10px;font-size:12px"><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="color:#e2e8f0">${d.name}</span><span style="color:${col}">${d.delayed}/${d.total}처 (${r}%)</span></div><div class="prog-bar"><div class="prog-fill" style="width:${Math.min(r,100)}%;background:${col}"></div></div></div></div>`;}).join('');
+  ['rotationDelayList','rotDelayTable'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=rdHTML;});
+
+  // ── 부실채권 지연처수 막대 ──────────────
+  mkChart('delayChart',{type:'bar',data:{
+    labels:DATA.rotDelay.map(d=>d.name.replace('대웅제약','DW').replace('한올바이오','한올').replace('시지바이오','시지').replace('디엔컴퍼니','DNC')),
+    datasets:[{label:'지연처',data:DATA.rotDelay.map(d=>d.delayed),backgroundColor:DATA.rotDelay.map(d=>d.risk==='danger'?'#ef444499':'#f59e0b99'),borderRadius:4,borderSkipped:false}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#94a3b8',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#64748b'},grid:{color:'rgba(255,255,255,0.06)'}}}}});
+
+  // ── 환입율 상세 추이 (실측) ──────────────
+  mkChart('refundDetail',{type:'line',data:{
+    labels:DATA.refundMonths,
+    datasets:[
+      {label:'대웅제약',data:DATA.refundTrend['대웅제약'],borderColor:COLORS[0],borderWidth:2,pointRadius:3,fill:false,tension:0.3},
+      {label:'대웅바이오',data:DATA.refundTrend['대웅바이오'],borderColor:COLORS[1],borderWidth:2,pointRadius:3,fill:false,borderDash:[4,3],tension:0.3},
+      {label:'한올바이오',data:DATA.refundTrend['한올바이오'],borderColor:COLORS[2],borderWidth:2,pointRadius:3,fill:false,borderDash:[6,4],tension:0.3},
+      {label:'시지바이오',data:DATA.refundTrend['시지바이오'],borderColor:COLORS[4],borderWidth:2,pointRadius:3,fill:false,borderDash:[2,2],tension:0.3}
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+            y:{ticks:{color:'#64748b',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.06)'}}}}});
+
+  // ── 환입율 비교 막대 (26.04 실측) ──────────────
+  const refLabels=['대웅제약','대웅바이오','한올바이오','시지바이오','디엔컴퍼니'];
+  const refVals=refLabels.map(c=>DATA.refundRate4월[c]||0);
+  mkChart('refundBar',{type:'bar',data:{
+    labels:refLabels,
+    datasets:[{label:'환입율(%)',data:refVals,backgroundColor:COLORS.slice(0,5).map(c=>c+'cc'),borderRadius:4,borderSkipped:false}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{display:false}},
+            y:{ticks:{color:'#64748b',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.06)'}}}}});
+
+  // ── 손익 막대 (실측) ──────────────
+  mkChart('plChart',{type:'bar',data:{
+    labels:DATA.plMonths,
+    datasets:[
+      {label:'대웅제약',data:DATA.plData['대웅제약'],backgroundColor:'#3b82f6cc',borderRadius:4,borderSkipped:false},
+      {label:'한올바이오',data:DATA.plData['한올바이오'],backgroundColor:'#f59e0bcc',borderRadius:4,borderSkipped:false},
+      {label:'대웅바이오',data:DATA.plData['대웅바이오'],backgroundColor:'#10b981cc',borderRadius:4,borderSkipped:false},
+      {label:'시지바이오',data:DATA.plData['시지바이오'],backgroundColor:'#8b5cf6cc',borderRadius:4,borderSkipped:false}
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false}},
+    scales:{x:{ticks:{color:'#64748b'},grid:{display:false}},
+            y:{ticks:{color:'#64748b',callback:v=>v+'억'},grid:{color:'rgba(255,255,255,0.06)'}}}}});
+
+  // ── 원가군별 파이 (실측) ──────────────
+  const pd2 = DATA.plPieData;
+  mkChart('plPie',{type:'doughnut',data:{
+    labels:['가군(≤30%)','나군(30~40%)','다군(40~50%)','라군(≥50%)','기타'],
+    datasets:[{data:[pd2.가군,pd2.나군,pd2.다군,pd2.라군,pd2.기타],backgroundColor:['#10b981cc','#3b82f6cc','#f59e0bcc','#ef4444cc','#8b5cf6cc'],borderWidth:1,borderColor:'rgba(255,255,255,0.1)'}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed.toFixed(1)}억`}}},cutout:'60%'}});
+
+  // ── 법인별 누계 막대 (실측 합산) ──────────────
+  const cumulative = {
+    '대웅제약': DATA.plData['대웅제약'].reduce((a,b)=>a+b,0),
+    '대웅바이오': DATA.plData['대웅바이오'].reduce((a,b)=>a+b,0),
+    '한올바이오': DATA.plData['한올바이오'].reduce((a,b)=>a+b,0),
+    '시지바이오': DATA.plData['시지바이오'].reduce((a,b)=>a+b,0)
+  };
+  mkChart('plBar',{type:'bar',data:{
+    labels:Object.keys(cumulative),
+    datasets:[{label:'누계(억)',data:Object.values(cumulative),backgroundColor:['#3b82f6cc','#10b981cc','#f59e0bcc','#8b5cf6cc'],borderRadius:6,borderSkipped:false}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#94a3b8'},grid:{display:false}},
+            y:{ticks:{color:'#64748b',callback:v=>v+'억'},grid:{color:'rgba(255,255,255,0.06)'}}}}});
+
+  // ── 예산 프로그레스 바 (실측) ──────────────
+  const bb=document.getElementById('budgetBars');
+  if(bb){bb.innerHTML=DATA.budget.map(b=>{
+    const sr=Math.round(b.영업율*100);const mr=Math.round(b.마케팅율*100);
+    const col=r=>r>100?'#ef4444':r>90?'#f59e0b':'#10b981';
+    return`<div><div style="font-size:13px;font-weight:500;color:#e2e8f0;margin-bottom:6px">${b.name} <span style="font-size:11px;color:var(--c-muted)">(26년 1~3월 누계)</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="color:var(--c-muted)">영업예산 ${b.영업발생.toFixed(2)}억</span><span style="color:${col(sr)}">${sr}%</span></div><div class="prog-bar"><div class="prog-fill" style="width:${Math.min(sr,100)}%;background:${col(sr)}"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="color:var(--c-muted)">마케팅예산 ${b.마케팅발생.toFixed(2)}억</span><span style="color:${col(mr)}">${mr}%</span></div><div class="prog-bar"><div class="prog-fill" style="width:${Math.min(mr,100)}%;background:${col(mr)}"></div></div></div>
+      </div></div>`;}).join('');}
+
+  // ── 예산 사용률 비교 막대 (실측) ──────────────
+  mkChart('budgetChart',{type:'bar',data:{
+    labels:DATA.budget.map(b=>b.name),
+    datasets:[
+      {label:'영업 사용률(%)',data:DATA.budget.map(b=>Math.round(b.영업율*100)),backgroundColor:'#3b82f6cc',borderRadius:[4,4,0,0],barPercentage:0.6},
+      {label:'마케팅 사용률(%)',data:DATA.budget.map(b=>Math.round(b.마케팅율*100)),backgroundColor:'#f59e0bcc',borderRadius:[4,4,0,0],barPercentage:0.6}
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{display:false}},
+            y:{ticks:{color:'#64748b',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.06)'},suggestedMax:130}}}});
+
+  // ── 그룹사 달성률 비교 (실측) ──────────────
+  mkChart('compareAchieve',{type:'bar',data:{
+    labels:DATA.companies,
+    datasets:[{label:'달성률',data:DATA.companies.map(c=>Math.round(DATA.achieve[c]*100)),
+      backgroundColor:DATA.companies.map(c=>{const v=DATA.achieve[c]*100;return v>=90?'#10b981cc':v>=80?'#f59e0bcc':'#ef4444cc';}),borderRadius:4,borderSkipped:false}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#94a3b8',font:{size:10}},grid:{display:false}},
+            y:{ticks:{color:'#64748b',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.06)'},max:110}}}});
+
+  // ── 직거래율 추이 (실측) ──────────────
+  mkChart('compareDirect',{type:'line',data:{
+    labels:DATA.directMonths,
+    datasets:[
+      {label:'대웅제약',data:DATA.directTrend['대웅제약'],borderColor:COLORS[0],borderWidth:2,pointRadius:4,fill:false,tension:0.3},
+      {label:'대웅바이오',data:DATA.directTrend['대웅바이오'],borderColor:COLORS[1],borderWidth:2,pointRadius:4,fill:false,borderDash:[4,3],tension:0.3},
+      {label:'한올바이오',data:DATA.directTrend['한올바이오'],borderColor:COLORS[2],borderWidth:2,pointRadius:4,fill:false,borderDash:[6,4],tension:0.3},
+      {label:'그룹사계',data:DATA.directTrend['그룹사계'],borderColor:'#94a3b8',borderWidth:2,pointRadius:4,fill:false,borderDash:[2,2],tension:0.3}
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%`}}},
+    scales:{x:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+            y:{ticks:{color:'#64748b',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.06)'},suggestedMin:0,suggestedMax:45}}}});
+
+
+  buildKpiTable();
+  buildMatrixTable();
+  initDetailTable('sales');
+}
+
+function buildKpiTable(){
+  const tb=document.getElementById('kpiTableBody');
+  if(!tb)return;
+  const risk=c=>{const a=DATA.achieve[c];const g=DATA.growth[c];
+    if(a<0.8||g<-0.1)return'<span class="risk-tag risk-h">HIGH</span>';
+    if(a<0.9||g<0)return'<span class="risk-tag risk-m">MID</span>';
+    return'<span class="risk-tag risk-l">LOW</span>';};
+  const hc=(v,g,ok)=>{const cls=v>=g?'heat-good':v>=ok?'heat-ok':'heat-bad';return`<span class="heat-cell ${cls}">${v}</span>`;};
+  tb.innerHTML=DATA.companies.map(c=>{
+    const a=Math.round(DATA.achieve[c]*100);
+    const gr=Math.round(DATA.growth[c]*100);
+    const drRaw=DATA.directRate4월[c];
+    const dr=drRaw!==null?Math.round(drRaw*100):null;
+    const rr=(DATA.refundRate4월[c]||0).toFixed(2);
+    return`<tr><td>${c}</td>
+      <td>${hc(a+'%','90%','80%')}</td>
+      <td>${gr>=0?'<span class="heat-cell heat-good">+'+gr+'%</span>':'<span class="heat-cell heat-bad">'+gr+'%</span>'}</td>
+      <td>${dr!==null?hc(dr+'%','30%','20%'):'<span class="heat-cell heat-neutral">-</span>'}</td>
+      <td>${parseFloat(rr)<1?'<span class="heat-cell heat-good">'+rr+'%</span>':'<span class="heat-cell heat-bad">'+rr+'%</span>'}</td>
+      <td><span class="heat-cell heat-neutral">-</span></td>
+      <td>${risk(c)}</td></tr>`;}).join('');
+}
+
+function buildMatrixTable(){
+  const tb=document.getElementById('matrixBody');
+  if(!tb)return;
+  // 예산사용률: 그룹사예산 실측 (영업+마케팅 통합)
+  const budRate={};
+  DATA.budget.forEach(b=>{
+    const key = b.name==='CG바이오'?'시지바이오': b.name==='DNC'?'디엔컴퍼니': b.name;
+    const total = (b.영업발생+b.마케팅발생)>0 ? Math.round((b.영업사용+b.마케팅사용)/(b.영업발생+b.마케팅발생)*100) : null;
+    budRate[key] = total;
+  });
+  const hc=(v,g,ok)=>{
+    if(v===null||v==='-')return'<span class="heat-cell heat-neutral">-</span>';
+    return v>=g?`<span class="heat-cell heat-good">${v}</span>`:v>=ok?`<span class="heat-cell heat-ok">${v}</span>`:`<span class="heat-cell heat-bad">${v}</span>`;
+  };
+  tb.innerHTML=DATA.companies.map(c=>{
+    const a = Math.round(DATA.achieve[c]*100);
+    const gr = Math.round(DATA.growth[c]*100);
+    const drRaw = DATA.directRate4월[c];
+    const dr = drRaw!==null ? Math.round(drRaw*100) : null;
+    const rr = (DATA.refundRate4월[c]||0).toFixed(2);
+    const rot = c==='대웅제약' ? DATA.rotation4월['종합도매'] : c==='한올바이오' ? DATA.rotation['한올_도매'][8] : null;
+    const bud = budRate[c]||null;
+    const risk = (a<80||gr<-10)?'<span class="risk-tag risk-h">HIGH</span>':(a<90||gr<0)?'<span class="risk-tag risk-m">MID</span>':'<span class="risk-tag risk-l">LOW</span>';
+    return`<tr>
+      <td>${c}</td>
+      <td>${hc(a+'%','90%','80%')}</td>
+      <td>${gr>=0?'<span class="heat-cell heat-good">+'+gr+'%</span>':'<span class="heat-cell heat-bad">'+gr+'%</span>'}</td>
+      <td>${dr!==null?hc(dr+'%','30%','20%'):'<span class="heat-cell heat-neutral">-</span>'}</td>
+      <td>${parseFloat(rr)<1?'<span class="heat-cell heat-good">'+rr+'%</span>':'<span class="heat-cell heat-bad">'+rr+'%</span>'}</td>
+      <td>${rot?hc(rot+'일','36일','50일'):'<span class="heat-cell heat-neutral">-</span>'}</td>
+      <td>${bud!==null?hc(bud+'%','101%','90%'):'<span class="heat-cell heat-neutral">-</span>'}</td>
+      <td>${risk}</td>
+    </tr>`;
+  }).join('');
+}
+
+const TABLES={
+  sales:{
+    head:['법인','25년 동월(억)','26년 1월','26년 2월','26년 3월','26년 4월 목표','26년 4월 실적','달성률','전년동월 성장률'],
+    rows:[
+      ['대웅제약','1,350.2','1,127.4','1,053.8','1,172.9','1,388.8','1,246.6','89.8%','-7.7%'],
+      ['대웅바이오','543.7','552.9','545.6','521.4','602.9','577.6','95.8%','+6.2%'],
+      ['한올바이오','119.4','128.3','131.1','120.7','135.6','121.9','89.9%','+2.1%'],
+      ['디엔컴퍼니','44.3','47.1','40.1','46.8','52.3','52.0','99.6%','+17.4%'],
+      ['디엔코스메틱스','201.2','124.8','139.7','173.9','236.0','168.1','71.2%','-16.4%'],
+      ['그룹사 합계','2,258.9','1,980.5','1,910.3','2,035.8','2,415.5','2,166.2','89.7%','-4.1%']
+    ]
+  },
+  direct:{
+    head:['법인','25.10월','25.11월','25.12월','26.01월','26.02월','26.03월','26.04월','전년동월 변화'],
+    rows:[
+      ['대웅제약','27.6%','28.1%','26.5%','26.0%','26.0%','31.2%','37.9%','+10.3%p'],
+      ['대웅바이오','10.0%','12.2%','12.4%','10.4%','10.4%','17.9%','23.9%','+13.9%p'],
+      ['한올바이오','27.8%','28.3%','24.9%','23.2%','23.2%','17.9%','24.0%','-3.8%p'],
+      ['그룹사계','21.1%','23.0%','21.4%','19.7%','19.9%','22.4%','28.6%','+9.6%p']
+    ]
+  },
+  rotation:{
+    head:['법인','유통','26.01월','26.02월','26.03월','직전3개월평균','26.04월','전년평균','비고'],
+    rows:[
+      ['대웅제약','종합도매','33.7일','35.3일','40.8일','36.6일','36.6일','34.3일',''],
+      ['대웅제약','간납도매','29.1일','31.2일','32.9일','31.1일','29.0일','27.8일',''],
+      ['대웅제약','수출(완제)','85.4일','108.1일','78.6일','90.7일','65.7일','91.3일','대폭 개선'],
+      ['대웅제약','수탁(관계사)','84.2일','149.7일','82.5일','105.5일','75.2일','73.7일',''],
+      ['한올바이오','도매','29.7일','29.4일','23.9일','27.7일','29.7일','27.7일','']
+    ]
+  },
+  budget:{
+    head:['법인','예산유형','26년 1~3월 발생','26년 1~3월 사용','사용률','평가','비고'],
+    rows:[
+      ['대웅제약','영업예산','23.39억','22.00억','94.1%','○',''],
+      ['대웅제약','마케팅예산','30.72억','35.14억','114.4%','X','심포지엄 20건'],
+      ['대웅바이오','영업예산','5.53억','5.50억','99.3%','○',''],
+      ['대웅바이오','마케팅예산','6.83억','7.62억','111.6%','X',''],
+      ['한올바이오','영업예산','6.05억','5.84억','96.6%','○',''],
+      ['한올바이오','마케팅예산','2.54억','2.06억','81.0%','○',''],
+      ['CG바이오','영업예산','1.29억','0.91억','71.1%','○','Global VCP행사 선급금'],
+      ['CG바이오','마케팅예산','4.07억','3.11억','76.5%','○','카데바 행사'],
+      ['DNC','영업예산','0.45억','0.28억','63.9%','○',''],
+      ['DNC','마케팅예산','1.32억','1.37억','103.8%','X','']
+    ]
+  }
+};
+
+let currentTab='sales';
+function initDetailTable(tab){
+  currentTab=tab;
+  const t=TABLES[tab];
+  document.getElementById('detailHead').innerHTML='<tr>'+t.head.map(h=>`<th>${h}</th>`).join('')+'</tr>';
+  renderDetailRows(t.rows);
+}
+function renderDetailRows(rows){
+  const q=(document.getElementById('tableSearch')||{}).value||'';
+  const filtered=q?rows.filter(r=>r.some(c=>String(c).toLowerCase().includes(q.toLowerCase()))):rows;
+  document.getElementById('detailBody').innerHTML=filtered.map(r=>'<tr>'+r.map(c=>{let s='';if(typeof c==='string'){if(c==='X')s='color:#f87171';else if(c==='○')s='color:#34d399';else if(c.startsWith('+')&&c.includes('%'))s='color:#34d399';else if(c.startsWith('-')&&c.includes('%'))s='color:#f87171';else if(c.includes('%')){const v=parseFloat(c);if(v>100)s='color:#f87171';else if(v>90)s='color:#34d399';}}return`<td style="${s}">${c}</td>`;}).join('')+'</tr>').join('');
+  const rc=document.getElementById('rowCount');
+  if(rc)rc.textContent='총 '+filtered.length+'건 표시 중';
+}
+function switchDetailTab(tab,el){
+  document.querySelectorAll('#detailTabs .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  initDetailTable(tab);
+}
+function filterTable(){renderDetailRows(TABLES[currentTab].rows);}
+
+function showPage(id,el){
+  document.querySelectorAll('.page-section').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const p=document.getElementById('page-'+id);
+  if(p)p.classList.add('active');
+  el.classList.add('active');
+  setTimeout(()=>initCharts(),100);
+}
+
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  const ma=document.getElementById('mainArea');
+  sb.classList.toggle('collapsed');
+  ma.classList.toggle('expanded');
+}
+
+function exportCSV(){
+  const t=TABLES[currentTab];
+  const rows=[t.head,...t.rows];
+  const csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='그룹사리스크데이터_2604.csv';
+  a.click();
+}
+
+window.addEventListener('DOMContentLoaded',initCharts);
+</script>
+</body>
+</html>
